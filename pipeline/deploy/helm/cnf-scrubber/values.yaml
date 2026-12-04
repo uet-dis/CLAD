@@ -1,0 +1,21 @@
+image:
+  repository: 10.10.6.231:32000/clad/enforcer
+  tag: "1.0"
+  pullPolicy: IfNotPresent
+
+# Protected service address (victim pod IP) and reflected source port to filter.
+target_ip: ""
+attack_sport: 389
+
+# Labels attached by the CLAD controller (evidence that triggered the instance).
+clad:
+  policy_rev: "0"
+  intent: "mitigate"
+  deployment_mode: "on-demand"
+
+nodeSelector:
+  kubernetes.io/hostname: builder
+
+resources:
+  requests: {cpu: 50m, memory: 32Mi}
+  limits:   {cpu: 500m, memory: 128Mi}

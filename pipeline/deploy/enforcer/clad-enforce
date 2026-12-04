@@ -1,0 +1,49 @@
+#!/bin/sh
+# CLAD mitigation enforcer (runs inside the cnf-scrubber pod, hostNetwork, NET_ADMIN).
+# Owns iptables chain CLAD-SCRUB, hooked at the top of FORWARD on the edge node, i.e.
+# before the protected pod's ingress bottleneck.
+#   clad-enforce init                  create chain + hook (meter only, nothing dropped)
+#   clad-enforce set <mode> <rev>      mode: meter | drop (UDP sport 389) | blackhole (all UDP)
+#   clad-enforce stats                 "<epoch> <rev> <mode> <matched_pkts> <matched_bytes>"
+#   clad-enforce check                 exit 0 if chain + hook present (readiness)
+#   clad-enforce cleanup               remove hook + chain
+set -eu
+CHAIN=CLAD-SCRUB
+STATE=/run/clad
+TARGET_IP="${TARGET_IP:?TARGET_IP required}"
+SPORT="${ATTACK_SPORT:-389}"
+mkdir -p "$STATE"
+
+hook()   { iptables -C FORWARD -j "$CHAIN" 2>/dev/null || iptables -I FORWARD 1 -j "$CHAIN"; }
+rules()  {   # $1 = action for matched attack traffic
+  iptables -F "$CHAIN"
+  case "$2" in
+    blackhole) iptables -A "$CHAIN" -d "$TARGET_IP" -p udp -m comment --comment clad-match -j "$1" ;;
+    *)         iptables -A "$CHAIN" -d "$TARGET_IP" -p udp --sport "$SPORT" -m comment --comment clad-match -j "$1" ;;
+  esac
+}
+
+case "${1:-}" in
+  init)
+    iptables -N "$CHAIN" 2>/dev/null || true
+    rules RETURN meter; hook
+    echo meter > "$STATE/mode"; echo 0 > "$STATE/rev" ;;
+  set)
+    mode="$2"; rev="$3"
+    case "$mode" in meter) rules RETURN meter ;; drop) rules DROP drop ;; blackhole) rules DROP blackhole ;;
+      *) echo "bad mode $mode" >&2; exit 2 ;; esac
+    hook
+    # verify (enforcement acknowledgment): the rule for this mode must be present
+    iptables -S "$CHAIN" | grep -q clad-match
+    echo "$mode" > "$STATE/mode"; echo "$rev" > "$STATE/rev"
+    echo "ack $(date +%s.%N) $rev $mode" ;;
+  stats)
+    set -- $(iptables -L "$CHAIN" -v -x -n | awk '/clad-match/ {print $1, $2; exit}')
+    echo "$(date +%s.%N) $(cat $STATE/rev) $(cat $STATE/mode) ${1:-0} ${2:-0}" ;;
+  check)
+    iptables -C FORWARD -j "$CHAIN" && iptables -S "$CHAIN" | grep -q clad-match ;;
+  cleanup)
+    iptables -D FORWARD -j "$CHAIN" 2>/dev/null || true
+    iptables -F "$CHAIN" 2>/dev/null || true; iptables -X "$CHAIN" 2>/dev/null || true ;;
+  *) echo "usage: clad-enforce init|set|stats|check|cleanup" >&2; exit 2 ;;
+esac

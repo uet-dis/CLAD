@@ -1,0 +1,11 @@
+app/node_modules
+app/dist
+backend/.venv
+backend/__pycache__
+**/__pycache__
+**/*.pyc
+.git
+**/.git
+docs
+k8s-manifests
+cnf-templates

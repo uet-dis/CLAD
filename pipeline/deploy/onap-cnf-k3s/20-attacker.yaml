@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: attacker
+  namespace: onap-cnf
+  labels:
+    app: attacker
+    role: source
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: attacker
+  template:
+    metadata:
+      labels:
+        app: attacker
+        role: source
+    spec:
+      containers:
+        - name: attacker
+          image: utkudarilmaz/hping3:latest
+          imagePullPolicy: IfNotPresent
+          command: ["sleep", "infinity"]
+          securityContext:
+            capabilities:
+              add: ["NET_RAW", "NET_ADMIN"]
+          resources:
+            requests: {cpu: 200m, memory: 128Mi}
+            limits:   {cpu: "2",  memory: 512Mi}

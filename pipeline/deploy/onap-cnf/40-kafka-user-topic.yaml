@@ -1,0 +1,58 @@
+# KafkaUser cho DCAE Analytics microservice — SCRAM-SHA-512 + ACL
+# Strimzi sẽ tự generate secret `pad-onap-dcae-ku` ở ns onap với field `password`
+#
+# Tạo ở ns `onap` (cùng ns với Kafka cluster) — đây là yêu cầu của Strimzi operator.
+# Không sửa pod ONAP nào, chỉ thêm KafkaUser + KafkaTopic CRD.
+
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaUser
+metadata:
+  name: pad-onap-dcae-ku
+  namespace: onap
+  labels:
+    strimzi.io/cluster: onap-strimzi
+    app.kubernetes.io/part-of: pad-onap
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+      # Read VES measurement events (input)
+      - resource:
+          type: topic
+          name: unauthenticated.VES_MEASUREMENT_OUTPUT
+          patternType: literal
+        operations: [Read, Describe]
+        host: "*"
+      # Write AI detection events (output)
+      - resource:
+          type: topic
+          name: ai.detections
+          patternType: literal
+        operations: [Read, Write, Create, Describe]
+        host: "*"
+      # Consumer group
+      - resource:
+          type: group
+          name: pad-onap-dcae
+          patternType: literal
+        operations: [Read]
+        host: "*"
+
+---
+# Topic AI detections — output của DCAE Analytics
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: ai.detections
+  namespace: onap
+  labels:
+    strimzi.io/cluster: onap-strimzi
+    app.kubernetes.io/part-of: pad-onap
+spec:
+  partitions: 1
+  replicas: 1
+  config:
+    retention.ms: 86400000      # 1 ngày
+    segment.bytes: 1073741824

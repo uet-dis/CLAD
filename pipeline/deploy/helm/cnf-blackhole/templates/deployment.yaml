@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Chart.Name }}
+  labels:
+    app: {{ .Chart.Name }}
+    pad-onap/cnf: blackhole
+    pad-onap/tier: "{{ .Values.ai_event.tier }}"
+    pad-onap/predicted-class: "{{ .Values.ai_event.predicted_class }}"
+    pad-onap/ai-event-id: "{{ .Values.ai_event.event_id }}"
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ .Chart.Name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Chart.Name }}
+        pad-onap/cnf: blackhole
+    spec:
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: blackhole
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8004
+          env:
+            - name: PAD_AI_EVENT_ID
+              value: "{{ .Values.ai_event.event_id }}"
+            - name: PAD_PREDICTED_CLASS
+              value: "{{ .Values.ai_event.predicted_class }}"
+            - name: PAD_CONFIDENCE
+              value: "{{ .Values.ai_event.confidence }}"
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}

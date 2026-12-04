@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: victim
+  namespace: onap-cnf
+  labels:
+    app: victim
+    role: target
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: victim
+  template:
+    metadata:
+      labels:
+        app: victim
+        role: target
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+              name: http
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+            limits:   {cpu: 500m, memory: 256Mi}
+
+        # ── Sidecar collector: capture eth0 → 5s window → POST VES cross-cluster
+        - name: collector
+          image: 10.10.6.231:32000/pad-onap/collector:1.1
+          imagePullPolicy: Always
+          env:
+            - name: POD_IP
+              valueFrom:
+                fieldRef: {fieldPath: status.podIP}
+            - name: CAPTURE_IFACE
+              value: "eth0"
+            - name: WINDOW_S
+              value: "5"
+            # Cross-cluster: POST VES sang microk8s ONAP NodePort
+            - name: VES_URL
+              value: "http://10.10.6.231:30417/eventListener/v7"
+            - name: SOURCE_NAME
+              value: "victim-pod"
+            - name: REPORTING_ENTITY
+              value: "pad-onap-collector"
+            - name: LOG_LEVEL
+              value: "INFO"
+          securityContext:
+            capabilities:
+              add: ["NET_RAW", "NET_ADMIN"]
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits:   {cpu: 500m, memory: 384Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: victim-svc
+  namespace: onap-cnf
+spec:
+  type: ClusterIP
+  selector:
+    app: victim
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80

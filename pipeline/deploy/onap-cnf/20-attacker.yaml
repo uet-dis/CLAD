@@ -1,0 +1,33 @@
+# Attacker pod: idle (sleep), traffic được kích hoạt qua kubectl exec
+# hoặc K8s Job (chunk 3C). hping3 + hyenae + wrk + iperf3.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: attacker
+  namespace: onap-cnf
+  labels:
+    app: attacker
+    role: source
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: attacker
+  template:
+    metadata:
+      labels:
+        app: attacker
+        role: source
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: worker2
+      containers:
+        - name: attacker
+          image: utkudarilmaz/hping3:latest   # alpine + hping3 + wrk + curl
+          command: ["sleep", "infinity"]
+          securityContext:
+            capabilities:
+              add: ["NET_RAW", "NET_ADMIN"]
+          resources:
+            requests: {cpu: 200m, memory: 128Mi}
+            limits:   {cpu: "2",  memory: 512Mi}

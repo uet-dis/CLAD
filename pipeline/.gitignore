@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Backups
+*.bak
+*.tmp
+
+# Local secrets and cluster credentials
+src/backend/.env
+src/backend/data/kubeconfigs/*
+!src/backend/data/kubeconfigs/.gitkeep
+
+# Experiment outputs (raw runs, controller logs, summaries)
+src/backend/data/experiments/
+experiments/results/
+experiments/archive_pilot/
+experiments/logs/
+experiments/summary/
+
+# Detector artifacts are distributed separately (see ../multi-class)
+deploy/dcae-analytics/manh_models/

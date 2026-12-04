@@ -1,0 +1,26 @@
+image:
+  repository: 10.10.6.231:32000/pad-onap/vnf-blackhole
+  tag: "1.0"
+  pullPolicy: IfNotPresent
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+service:
+  type: ClusterIP
+  port: 8004
+
+replicaCount: 1
+
+nodeSelector: {}
+
+ai_event:
+  event_id: ""
+  predicted_class: ""
+  confidence: 0
+  tier: 4

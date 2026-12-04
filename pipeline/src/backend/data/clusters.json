@@ -1,0 +1,12 @@
+[
+  {
+    "id": "k3s-builder-232",
+    "name": "K3s Builder (10.10.6.232)",
+    "cloudRegion": "k3s-builder-232",
+    "namespace": "default",
+    "cloudOwner": "onap",
+    "status": "registered",
+    "registeredAt": "2026-04-27 16:22 UTC",
+    "hasKubeconfig": true
+  }
+]

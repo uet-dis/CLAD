@@ -1,0 +1,35 @@
+# Legitimate client / service monitor for the CLAD experiments (edge k3s, ns onap-cnf).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: clad-client
+  namespace: onap-cnf
+  labels: {app: clad-client}
+spec:
+  replicas: 0            # the experiment runner scales this to 1 for each run
+  selector:
+    matchLabels: {app: clad-client}
+  template:
+    metadata:
+      labels: {app: clad-client}
+    spec:
+      containers:
+        - name: client
+          image: python:3.12-alpine
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-u", "/app/client.py"]
+          env:
+            - {name: TARGET_HOST,    value: "victim-svc"}
+            - {name: RPS,            value: "50"}
+            - {name: TIMEOUT_S,      value: "2.0"}
+            - {name: SLO_LATENCY_MS, value: "50"}
+            - {name: WINDOW_S,       value: "5"}
+            - {name: PUSH_URL,       value: "http://10.10.6.231:8800/api/controller/service"}
+          volumeMounts:
+            - {name: app, mountPath: /app}
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+            limits:   {cpu: "1",  memory: 256Mi}
+      volumes:
+        - name: app
+          configMap: {name: clad-client}

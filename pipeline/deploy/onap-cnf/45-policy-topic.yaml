@@ -1,0 +1,40 @@
+# Operational Policy decision topic — output của Policy Framework layer
+# (separation: DCAE Analytics publish raw classification; Policy decides tier action)
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaTopic
+metadata:
+  name: policy.cl.management
+  namespace: onap
+  labels:
+    strimzi.io/cluster: onap-strimzi
+    app.kubernetes.io/part-of: pad-onap
+spec:
+  partitions: 1
+  replicas: 1
+  config:
+    retention.ms: 86400000
+---
+# KafkaUser cho Policy Engine — Read ai.detections + Write policy.cl.management
+apiVersion: kafka.strimzi.io/v1beta2
+kind: KafkaUser
+metadata:
+  name: pad-onap-policy-ku
+  namespace: onap
+  labels:
+    strimzi.io/cluster: onap-strimzi
+    app.kubernetes.io/part-of: pad-onap
+spec:
+  authentication:
+    type: scram-sha-512
+  authorization:
+    type: simple
+    acls:
+      - resource: {type: topic, name: ai.detections,         patternType: literal}
+        operations: [Read, Describe]
+        host: "*"
+      - resource: {type: topic, name: policy.cl.management,  patternType: literal}
+        operations: [Read, Write, Create, Describe]
+        host: "*"
+      - resource: {type: group, name: pad-onap-policy,       patternType: literal}
+        operations: [Read]
+        host: "*"

@@ -1,0 +1,60 @@
+# DCAE Analytics microservice — load model XGB của Mạnh, subscribe VES topic,
+# publish AI detection vào Kafka.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dcae-analytics-pad
+  namespace: onap-cnf
+  labels:
+    app: dcae-analytics-pad
+    app.kubernetes.io/part-of: pad-onap
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dcae-analytics-pad
+  template:
+    metadata:
+      labels:
+        app: dcae-analytics-pad
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: worker2
+      containers:
+        - name: analytics
+          image: localhost:32000/pad-onap/dcae-analytics:1.0
+          imagePullPolicy: Always
+          env:
+            - name: KAFKA_BOOTSTRAP
+              value: "onap-strimzi-kafka-bootstrap.onap.svc.cluster.local:9092"
+            - name: KAFKA_USER
+              value: "pad-onap-dcae-ku"
+            - name: KAFKA_PASSWORD_FILE
+              value: "/etc/kafka-creds/password"
+            - name: KAFKA_GROUP
+              value: "pad-onap-dcae"
+            - name: TOPIC_IN
+              value: "unauthenticated.VES_MEASUREMENT_OUTPUT"
+            - name: TOPIC_OUT
+              value: "ai.detections"
+            - name: ML_MODEL_DIR
+              value: "/app/manh_models"
+            - name: SOURCE_FILTER
+              value: "pad-onap-collector"
+            - name: LOG_LEVEL
+              value: "INFO"
+          volumeMounts:
+            - name: kafka-creds
+              mountPath: /etc/kafka-creds
+              readOnly: true
+          resources:
+            requests: {cpu: 200m, memory: 256Mi}
+            limits:   {cpu: "1",  memory: 1Gi}
+      volumes:
+        - name: kafka-creds
+          secret:
+            secretName: pad-onap-dcae-ku
+            items:
+              - key: password
+                path: password

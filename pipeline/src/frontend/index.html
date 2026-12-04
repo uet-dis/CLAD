@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>CLAD · Closed-Loop Adaptive DDoS Defense</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+    </span>
+    <div>
+      <h1>CLAD</h1>
+      <p>Intent-Based Closed-Loop Adaptive DDoS Defense for Cloud-Native Network Management</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <a class="repo" href="https://github.com/uet-dis/CLAD" target="_blank" rel="noopener">github.com/uet-dis/CLAD</a>
+    <span id="scenario-state" class="pill pill-idle"><span class="pill-dot"></span><span class="pill-text">Idle</span></span>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ── Closed-loop pipeline ─────────────────────────────────────── -->
+  <section class="card">
+    <div class="card-h">
+      <h2>Closed-loop pipeline</h2>
+      <span class="sub">polled every 1.5 s</span>
+      <span class="sub right">Deploy path: <b data-bind="install-mode" class="mono">—</b></span>
+    </div>
+    <ol class="pipeline" id="pipeline">
+      <li data-stage="0" class="env-edge"><span class="st-n">1</span><div><b>Telemetry</b><small>victim sidecar · 42 flow features / 5 s</small><em class="env">Edge k3s · builder</em></div></li>
+      <li data-stage="1" class="env-onap"><span class="st-n">2</span><div><b>DCAE VES Collector</b><small>VES measurement events</small><em class="env">ONAP · microk8s</em></div></li>
+      <li data-stage="2" class="env-onap"><span class="st-n">3</span><div><b>DCAE Analytics</b><small>XGBoost 8-class · <span class="mono" data-bind="stat-ai">0</span> events</small><em class="env">ONAP · microk8s</em></div></li>
+      <li data-stage="3" class="env-onap"><span class="st-n">4</span><div><b>Policy</b><small>class → tier → CNF · <span class="mono" data-bind="stat-policy">0</span> decisions</small><em class="env">ONAP · microk8s</em></div></li>
+      <li data-stage="4" class="env-onap"><span class="st-n">5</span><div><b>MultiCloud K8s</b><small>CNF instantiation · <span class="mono" data-bind="stat-disp">0</span> dispatched</small><em class="env">ONAP · microk8s</em></div></li>
+      <li data-stage="5" class="env-edge"><span class="st-n">6</span><div><b>Mitigation CNF</b><small>scrubber / blackhole · <span class="mono" data-bind="cnf-count">0</span> running</small><em class="env">Edge k3s · builder</em></div></li>
+    </ol>
+    <div class="legend">
+      <span><i class="sw sw-onap"></i>ONAP management domain · microk8s, 10.10.6.231</span>
+      <span><i class="sw sw-edge"></i>Edge cloud region <span class="mono">k3s-builder-232</span> · k3s, 10.10.6.232</span>
+    </div>
+  </section>
+
+  <div class="grid">
+    <!-- ── Left column ─────────────────────────────────────────────── -->
+    <div class="col">
+      <section class="card">
+        <div class="card-h"><h2>Scenario</h2><span class="sub">30 s hping3 traffic from the attacker pod (edge k3s)</span></div>
+        <div class="controls">
+          <label class="field">
+            <span>Attack traffic</span>
+            <select id="attack-class">
+              <option value="Syn">SYN flood</option>
+              <option value="UDP">UDP flood</option>
+              <option value="LDAP">LDAP reflection</option>
+            </select>
+          </label>
+          <button id="btn-launch" class="btn btn-primary">Launch</button>
+          <button id="btn-reset" class="btn btn-ghost">Reset</button>
+        </div>
+        <div class="timeline">
+          <div class="track"><div id="timeline-bar" class="bar"></div></div>
+          <div class="ticks mono"><span>0 s</span><span>20 s</span><span>40 s</span><span>60 s</span></div>
+          <div id="timeline-current" class="tl-now">Waiting for launch</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h">
+          <h2>Detection</h2>
+          <span class="sub">XGBoost v11 · CICDDoS2019 · 42 features</span>
+        </div>
+        <div class="latest">
+          <div>
+            <div class="k">Latest prediction</div>
+            <div class="v"><span data-bind="latest-class">—</span></div>
+          </div>
+          <div>
+            <div class="k">Confidence</div>
+            <div class="v mono" data-bind="latest-conf">—</div>
+          </div>
+          <div>
+            <div class="k">Inference</div>
+            <div class="v mono" data-bind="latest-ms">—</div>
+          </div>
+        </div>
+        <table class="cls-table">
+          <thead><tr><th>Class</th><th>Probability</th><th>Tier</th><th>Action</th></tr></thead>
+          <tbody id="class-grid"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <!-- ── Right column ────────────────────────────────────────────── -->
+    <div class="col">
+      <section class="card">
+        <div class="card-h">
+          <h2>Mitigation CNFs</h2>
+          <span class="sub">edge k3s · deployed by ONAP MultiCloud K8s plugin</span>
+        </div>
+        <div data-bind="cnf-list" class="cnf-list"></div>
+      </section>
+
+      <section class="card grow">
+        <div class="card-h">
+          <h2>Event log</h2>
+          <span class="sub">newest first</span>
+        </div>
+        <div id="event-stream" class="log">
+          <div class="empty">No events yet. Launch a scenario to start.</div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer class="foot mono">
+    DCAE-VES :30417 · Strimzi Kafka Bridge :8080 · MultiCloud K8s :30498 · edge k3s :6443
+  </footer>
+</main>
+
+<script src="/app.js"></script>
+</body>
+</html>

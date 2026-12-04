@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: clad-scrubber
+  labels:
+    app: clad-scrubber
+    clad/cnf: scrubber
+    clad/policy-rev: "{{ .Values.clad.policy_rev }}"
+    clad/deployment-mode: "{{ .Values.clad.deployment_mode }}"
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: clad-scrubber}
+  template:
+    metadata:
+      labels:
+        app: clad-scrubber
+        clad/cnf: scrubber
+    spec:
+      hostNetwork: true
+      terminationGracePeriodSeconds: 5
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: enforcer
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - {name: TARGET_IP,    value: "{{ required "target_ip is required" .Values.target_ip }}"}
+            - {name: ATTACK_SPORT, value: "{{ .Values.attack_sport }}"}
+          securityContext:
+            capabilities: {add: ["NET_ADMIN", "NET_RAW"]}
+          readinessProbe:
+            exec: {command: ["clad-enforce", "check"]}
+            periodSeconds: 1
+            failureThreshold: 1
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}

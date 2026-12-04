@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: victim
+  namespace: onap-cnf
+  labels:
+    app: victim
+    role: target
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: victim
+  template:
+    metadata:
+      labels:
+        app: victim
+        role: target
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: worker1
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+              name: http
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+            limits:   {cpu: 500m, memory: 256Mi}
+
+        # ── Sidecar: capture eth0 traffic, 5s window → 42 features → POST VES
+        - name: collector
+          image: localhost:32000/pad-onap/collector:1.0
+          imagePullPolicy: Always
+          env:
+            - name: CAPTURE_IFACE
+              value: "eth0"
+            - name: WINDOW_S
+              value: "5"
+            - name: VES_URL
+              value: "http://dcae-ves-collector.onap.svc.cluster.local:8080/eventListener/v7"
+            - name: SOURCE_NAME
+              value: "victim-pod"
+            - name: REPORTING_ENTITY
+              value: "pad-onap-collector"
+            - name: LOG_LEVEL
+              value: "INFO"
+          securityContext:
+            capabilities:
+              add: ["NET_RAW", "NET_ADMIN"]
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits:   {cpu: 500m, memory: 384Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: victim-svc
+  namespace: onap-cnf
+spec:
+  type: ClusterIP
+  selector:
+    app: victim
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80

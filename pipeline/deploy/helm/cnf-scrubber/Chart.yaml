@@ -1,0 +1,7 @@
+apiVersion: v2
+name: cnf-scrubber
+description: CLAD scrubber CNF. Filters reflected UDP attack traffic toward the protected service at the edge node (iptables FORWARD, before the service ingress bottleneck).
+type: application
+version: 2.0.0
+appVersion: "enforcer-1.0"
+keywords: [clad, cnf, scrubber, ddos-mitigation]

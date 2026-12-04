@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: onap-cnf
+  labels:
+    app.kubernetes.io/part-of: pad-onap
+    purpose: thesis-ddos-defense
